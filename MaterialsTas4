@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stage 3 – The Hidden Clues | Treasure Hunt</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #D4A017;
+    --gold-light: #F5C842;
+    --gold-dark: #8B6914;
+    --parchment: #F2E8D0;
+    --parchment-dark: #D9C99A;
+    --ink: #1C1108;
+    --ink-soft: #3D2B0F;
+    --ocean: #0D3B52;
+    --ocean-mid: #1A5C78;
+    --ocean-light: #2E8BA8;
+    --wood: #5C3317;
+    --wood-light: #8B5E3C;
+    --green-ok: #2D7A2D;
+    --green-ok-bg: #D4EDDA;
+    --red-err: #8B1A1A;
+    --red-err-bg: #F8D7DA;
+    --shadow: rgba(0,0,0,0.5);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Crimson Pro', Georgia, serif;
+    background: var(--ocean);
+    min-height: 100vh;
+    color: var(--ink);
+    overflow-x: hidden;
+  }
+
+  /* ── Animated ocean background ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 50%, #0a2e40 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, #0e4a62 0%, transparent 50%),
+      linear-gradient(180deg, #061E2E 0%, #0D3B52 40%, #0a2e40 100%);
+    z-index: 0;
+  }
+
+  /* Floating particles */
+  .particles { position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+  .particle {
+    position: absolute;
+    width: 3px; height: 3px;
+    background: var(--gold-light);
+    border-radius: 50%;
+    opacity: 0;
+    animation: float-up linear infinite;
+  }
+  @keyframes float-up {
+    0% { transform: translateY(100vh) scale(0); opacity: 0; }
+    10% { opacity: 0.6; }
+    90% { opacity: 0.2; }
+    100% { transform: translateY(-20px) scale(1); opacity: 0; }
+  }
+
+  /* ── Main wrapper ── */
+  .game-container {
+    position: relative;
+    z-index: 10;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 4rem;
+  }
+
+  /* ── Header ── */
+  .stage-header {
+    text-align: center;
+    margin-bottom: 2rem;
+    animation: fadeDown 0.8s ease both;
+  }
+  .stage-eyebrow {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 8px;
+    opacity: 0.8;
+  }
+  .stage-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.6rem, 5vw, 2.4rem);
+    font-weight: 900;
+    color: var(--gold-light);
+    text-shadow: 0 2px 20px rgba(212,160,23,0.4), 0 0 60px rgba(212,160,23,0.1);
+    line-height: 1.2;
+    margin-bottom: 6px;
+  }
+  .stage-subtitle {
+    font-size: 1rem;
+    color: var(--parchment-dark);
+    font-style: italic;
+    opacity: 0.8;
+  }
+
+  /* ── Parchment card ── */
+  .parchment-card {
+    background: var(--parchment);
+    border-radius: 4px;
+    padding: 1.75rem 2rem;
+    position: relative;
+    box-shadow:
+      0 4px 6px rgba(0,0,0,0.3),
+      0 20px 60px rgba(0,0,0,0.4),
+      inset 0 1px 0 rgba(255,255,255,0.3);
+    border: 1px solid var(--parchment-dark);
+    animation: fadeUp 0.7s ease both;
+  }
+  .parchment-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 4px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    opacity: 0.5;
+  }
+
+  /* ── Progress bar ── */
+  .progress-section {
+    margin-bottom: 1.5rem;
+    animation: fadeDown 0.9s ease 0.1s both;
+  }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--parchment-dark);
+    margin-bottom: 6px;
+  }
+  .progress-track {
+    height: 10px;
+    background: rgba(0,0,0,0.3);
+    border-radius: 5px;
+    overflow: hidden;
+    border: 1px solid rgba(212,160,23,0.2);
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold-dark), var(--gold-light));
+    border-radius: 5px;
+    transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+    width: 0%;
+  }
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 20px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3));
+    border-radius: 5px;
+  }
+
+  /* ── Coin counter ── */
+  .coin-display {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Cinzel', serif;
+    font-size: 13px;
+    color: var(--gold-light);
+    text-shadow: 0 0 10px rgba(245,200,66,0.3);
+  }
+  .coin-icon {
+    width: 22px; height: 22px;
+    background: radial-gradient(circle at 35% 35%, var(--gold-light), var(--gold-dark));
+    border-radius: 50%;
+    border: 1.5px solid var(--gold);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+  }
+
+  /* ── Task cards ── */
+  .task-card {
+    margin-bottom: 1.25rem;
+    border-radius: 6px;
+    overflow: hidden;
+    transition: opacity 0.5s ease, transform 0.5s ease;
+    position: relative;
+  }
+  .task-card.locked {
+    opacity: 0.35;
+    pointer-events: none;
+    filter: grayscale(0.4);
+    transform: scale(0.985);
+  }
+  .task-inner {
+    background: rgba(28, 17, 8, 0.06);
+    border: 1px solid rgba(92,51,23,0.2);
+    border-radius: 6px;
+    padding: 1.25rem 1.5rem;
+  }
+  .task-number-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .task-num {
+    font-family: 'Cinzel', serif;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--wood);
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .lock-icon {
+    margin-left: auto;
+    font-size: 14px;
+    opacity: 0.5;
+  }
+  .unlock-icon {
+    margin-left: auto;
+    font-size: 14px;
+    color: var(--green-ok);
+  }
+  .task-prompt {
+    font-size: 1.1rem;
+    color: var(--ink-soft);
+    line-height: 1.7;
+    margin-bottom: 1rem;
+  }
+  .task-prompt strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .blank-word {
+    display: inline-block;
+    min-width: 90px;
+    border-bottom: 2px solid var(--wood);
+    text-align: center;
+    color: var(--ocean-mid);
+    font-weight: 600;
+    font-style: normal;
+    padding: 0 4px;
+    transition: all 0.3s ease;
+  }
+  .blank-word.filled { color: var(--green-ok); border-color: var(--green-ok); }
+
+  /* ── Option buttons ── */
+  .options-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+  .opt-btn {
+    padding: 8px 18px;
+    border-radius: 4px;
+    border: 1.5px solid var(--wood-light);
+    background: rgba(255,255,255,0.6);
+    font-family: 'Crimson Pro', serif;
+    font-size: 1rem;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-weight: 600;
+  }
+  .opt-btn:hover:not(:disabled) {
+    background: var(--parchment-dark);
+    border-color: var(--wood);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+  }
+  .opt-btn.correct {
+    background: var(--green-ok-bg);
+    border-color: var(--green-ok);
+    color: var(--green-ok);
+  }
+  .opt-btn.wrong {
+    background: var(--red-err-bg);
+    border-color: var(--red-err);
+    color: var(--red-err);
+    animation: shake 0.4s ease;
+  }
+  @keyframes shake {
+    0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)}
+  }
+
+  /* ── Text inputs ── */
+  .open-row {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .text-field {
+    flex: 1;
+    min-width: 140px;
+    padding: 9px 12px;
+    border-radius: 4px;
+    border: 1.5px solid var(--parchment-dark);
+    background: rgba(255,255,255,0.7);
+    font-family: 'Crimson Pro', serif;
+    font-size: 1rem;
+    color: var(--ink);
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  .text-field:focus { border-color: var(--wood); }
+  .text-field.correct { border-color: var(--green-ok); background: var(--green-ok-bg); }
+  .text-field.wrong { border-color: var(--red-err); background: var(--red-err-bg); }
+  textarea.text-field { resize: vertical; min-height: 80px; width: 100%; }
+
+  /* ── Check button ── */
+  .check-btn {
+    padding: 9px 22px;
+    border-radius: 4px;
+    border: 1.5px solid var(--wood);
+    background: var(--wood-light);
+    color: var(--parchment);
+    font-family: 'Cinzel', serif;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+  .check-btn:hover:not(:disabled) {
+    background: var(--wood);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+  }
+  .check-btn:disabled { opacity: 0.5; cursor: default; }
+
+  /* ── Feedback ── */
+  .feedback {
+    padding: 10px 14px;
+    border-radius: 4px;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    margin-top: 10px;
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+  .feedback.correct {
+    display: block;
+    background: var(--green-ok-bg);
+    border: 1px solid var(--green-ok);
+    color: var(--green-ok);
+  }
+  .feedback.wrong {
+    display: block;
+    background: var(--red-err-bg);
+    border: 1px solid var(--red-err);
+    color: var(--red-err);
+  }
+
+  /* ── Reward screen ── */
+  #reward-screen {
+    display: none;
+    text-align: center;
+    padding: 3rem 2rem;
+    animation: popIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  .reward-flag {
+    font-size: 56px;
+    margin-bottom: 1rem;
+    display: block;
+    animation: wave 2s ease-in-out infinite;
+  }
+  @keyframes wave {
+    0%,100%{transform:rotate(-5deg)} 50%{transform:rotate(5deg)}
+  }
+  .reward-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.5rem, 5vw, 2.2rem);
+    font-weight: 900;
+    color: var(--gold-light);
+    text-shadow: 0 0 30px rgba(245,200,66,0.5);
+    margin-bottom: 8px;
+  }
+  .reward-msg {
+    color: var(--parchment-dark);
+    font-size: 1.05rem;
+    font-style: italic;
+    margin-bottom: 1.75rem;
+    line-height: 1.6;
+  }
+  .badge-display {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(212,160,23,0.15);
+    border: 1.5px solid var(--gold);
+    border-radius: 50px;
+    padding: 12px 24px;
+    margin-bottom: 1.5rem;
+    font-family: 'Cinzel', serif;
+    font-size: 15px;
+    color: var(--gold-light);
+    box-shadow: 0 0 20px rgba(212,160,23,0.2);
+  }
+  .coins-earned {
+    font-family: 'Cinzel', serif;
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--gold-light);
+    text-shadow: 0 0 20px rgba(245,200,66,0.5);
+    margin-bottom: 0.5rem;
+  }
+  .coins-label {
+    font-size: 0.9rem;
+    color: var(--parchment-dark);
+    opacity: 0.7;
+    margin-bottom: 2rem;
+  }
+
+  /* ── Log viewer (teacher panel) ── */
+  #log-panel {
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px dashed var(--parchment-dark);
+  }
+  .log-toggle {
+    background: none;
+    border: 1px dashed var(--wood-light);
+    border-radius: 4px;
+    padding: 7px 16px;
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--wood);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: block;
+    margin: 0 auto;
+    text-transform: uppercase;
+  }
+  .log-toggle:hover { background: rgba(92,51,23,0.08); }
+  #log-entries {
+    margin-top: 1rem;
+    display: none;
+  }
+  .log-entry {
+    background: rgba(28,17,8,0.06);
+    border: 1px solid rgba(92,51,23,0.15);
+    border-radius: 4px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    font-size: 0.88rem;
+    color: var(--ink-soft);
+    line-height: 1.6;
+  }
+  .log-entry .log-time {
+    font-family: 'Cinzel', serif;
+    font-size: 10px;
+    color: var(--wood-light);
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+  .log-entry .log-task { font-weight: 600; color: var(--wood); }
+  .no-logs {
+    text-align: center;
+    color: var(--wood-light);
+    font-style: italic;
+    font-size: 0.9rem;
+    padding: 1rem;
+  }
+  .clear-btn {
+    display: block;
+    margin: 8px auto 0;
+    background: none;
+    border: none;
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.85rem;
+    color: var(--red-err);
+    cursor: pointer;
+    text-decoration: underline;
+    opacity: 0.7;
+  }
+  .clear-btn:hover { opacity: 1; }
+
+  /* ── Decorative elements ── */
+  .skull-divider {
+    text-align: center;
+    margin: 0.75rem 0;
+    font-size: 14px;
+    opacity: 0.25;
+    letter-spacing: 0.4em;
+    color: var(--wood);
+  }
+
+  /* ── Animations ── */
+  @keyframes fadeDown { from { opacity:0; transform:translateY(-20px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes fadeUp   { from { opacity:0; transform:translateY(20px);  } to { opacity:1; transform:translateY(0); } }
+  @keyframes fadeIn   { from { opacity:0; } to { opacity:1; } }
+  @keyframes popIn    { from { opacity:0; transform:scale(0.85); } to { opacity:1; transform:scale(1); } }
+  @keyframes unlockPop { 0%{transform:scale(1)} 50%{transform:scale(1.03)} 100%{transform:scale(1)} }
+
+  .unlocking { animation: unlockPop 0.5s ease; }
+
+  /* ── Responsive ── */
+  @media (max-width: 500px) {
+    .parchment-card { padding: 1.25rem 1rem; }
+    .task-inner { padding: 1rem 1.1rem; }
+    .open-row { flex-direction: column; }
+    .check-btn { width: 100%; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Particles -->
+<div class="particles" id="particles"></div>
+
+<div class="game-container">
+
+  <!-- Header -->
+  <div class="stage-header">
+    <div class="stage-eyebrow">☠ Stage 3 · Uriel's Treasure Hunt ☠</div>
+    <h1 class="stage-title">The Hidden Clues</h1>
+    <div class="stage-subtitle">Write and Discover</div>
+  </div>
+
+  <!-- Progress + coins -->
+  <div class="progress-section">
+    <div class="progress-label">
+      <span>⚓ Quest Progress</span>
+      <div class="coin-display">
+        <div class="coin-icon">✦</div>
+        <span id="coin-count">0</span> / 50 coins
+      </div>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="prog-fill"></div>
+    </div>
+  </div>
+
+  <!-- Parchment card -->
+  <div class="parchment-card" id="main-card">
+
+    <!-- Tasks container -->
+    <div id="tasks-container">
+
+      <!-- ────────── TASK 1 ────────── -->
+      <div class="task-card" id="task1-card">
+        <div class="task-inner">
+          <div class="task-number-bar">
+            <span class="task-num">📜 Task 1 of 3 — Complete the sentence</span>
+            <span class="unlock-icon" id="lock1">⚓</span>
+          </div>
+          <p class="task-prompt">
+            The treasure is <span class="blank-word" id="blank1">______</span> the box.
+          </p>
+          <div class="options-grid" id="opts1">
+            <button class="opt-btn" onclick="pickOpt(this,'in',1)">in</button>
+            <button class="opt-btn" onclick="pickOpt(this,'on',1)">on</button>
+            <button class="opt-btn" onclick="pickOpt(this,'under',1)">under</button>
+            <button class="opt-btn" onclick="pickOpt(this,'next to',1)">next to</button>
+            <button class="opt-btn" onclick="pickOpt(this,'behind',1)">behind</button>
+            <button class="opt-btn" onclick="pickOpt(this,'above',1)">above</button>
+          </div>
+          <div class="feedback" id="fb1"></div>
+        </div>
+      </div>
+
+      <div class="skull-divider">✦ · · ✦ · · ✦</div>
+
+      <!-- ────────── TASK 2 ────────── -->
+      <div class="task-card locked" id="task2-card">
+        <div class="task-inner">
+          <div class="task-number-bar">
+            <span class="task-num">📜 Task 2 of 3 — Complete the clue</span>
+            <span class="lock-icon" id="lock2">🔒</span>
+          </div>
+          <p class="task-prompt">
+            Go to the <strong>[place]</strong> and look under the <strong>[object]</strong>.
+          </p>
+          <div class="open-row">
+            <input class="text-field" id="place-in" type="text" placeholder="a place (e.g. kitchen)" />
+            <input class="text-field" id="obj-in"   type="text" placeholder="an object (e.g. table)" />
+            <button class="check-btn" onclick="checkTask2()">Check ⚡</button>
+          </div>
+          <div class="feedback" id="fb2"></div>
+        </div>
+      </div>
+
+      <div class="skull-divider">✦ · · ✦ · · ✦</div>
+
+      <!-- ────────── TASK 3 ────────── -->
+      <div class="task-card locked" id="task3-card">
+        <div class="task-inner">
+          <div class="task-number-bar">
+            <span class="task-num">📜 Task 3 of 3 — Write your own clue</span>
+            <span class="lock-icon" id="lock3">🔒</span>
+          </div>
+          <p class="task-prompt">
+            Write your own treasure clue starting with: <strong>"Go to the…"</strong>
+          </p>
+          <textarea class="text-field" id="clue-in" rows="3" placeholder='E.g. "Go to the bedroom and look under the bed."'></textarea>
+          <button class="check-btn" onclick="checkTask3()" style="margin-top:8px">Submit Clue ⚡</button>
+          <div class="feedback" id="fb3"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ────────── REWARD ────────── -->
+    <div id="reward-screen">
+      <span class="reward-flag">🏴‍☠️</span>
+      <h2 class="reward-title">Stage Complete, Pirate!</h2>
+      <p class="reward-msg">
+        You found all the hidden clues and wrote your own.<br>
+        The treasure hunt continues beyond the horizon!
+      </p>
+      <div class="badge-display">🏴‍☠️ Clue Master Badge — Earned!</div>
+      <div class="coins-earned">+50 Gold Coins</div>
+      <div class="coins-label">added to your treasure chest</div>
+    </div>
+
+    <!-- ────────── TEACHER LOG ────────── -->
+    <div id="log-panel">
+      <button class="log-toggle" onclick="toggleLog()">⚓ Teacher Response Log</button>
+      <div id="log-entries"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────
+const VALID_PREPS = ['in','on','under','next to'];
+const done = [false, false, false];
+const KEY = 'treasure_uriel_stage3_v1';
+
+// ── Particles ──────────────────────────────────────────────
+(function spawnParticles() {
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 30; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.cssText = `
+      left:${Math.random()*100}%;
+      width:${2+Math.random()*3}px;
+      height:${2+Math.random()*3}px;
+      animation-duration:${6+Math.random()*10}s;
+      animation-delay:${Math.random()*8}s;
+    `;
+    container.appendChild(p);
+  }
+})();
+
+// ── Progress ───────────────────────────────────────────────
+function updateProgress() {
+  const n = done.filter(Boolean).length;
+  document.getElementById('prog-fill').style.width = (n / 3 * 100) + '%';
+  document.getElementById('coin-count').textContent = Math.round(n / 3 * 50);
+}
+
+// ── Unlock next task ───────────────────────────────────────
+function unlockTask(id) {
+  const card = document.getElementById('task' + id + '-card');
+  card.classList.remove('locked');
+  card.classList.add('unlocking');
+  setTimeout(() => card.classList.remove('unlocking'), 500);
+  const lock = document.getElementById('lock' + id);
+  lock.textContent = '⚓';
+  lock.style.fontSize = '14px';
+  lock.className = 'unlock-icon';
+}
+
+// ── Log to shared storage ──────────────────────────────────
+function saveLog(taskNum, answer) {
+  try {
+    const now = new Date().toLocaleString('en-US', { dateStyle:'short', timeStyle:'short' });
+    const key = KEY + '_logs';
+    const existing = JSON.parse(localStorage.getItem(key) || '[]');
+    existing.unshift({ time: now, task: taskNum, answer: answer });
+    if (existing.length > 50) existing.splice(50);
+    localStorage.setItem(key, JSON.stringify(existing));
+  } catch(e) {}
+}
+
+function loadLogs() {
+  try {
+    return JSON.parse(localStorage.getItem(KEY + '_logs') || '[]');
+  } catch(e) { return []; }
+}
+
+function toggleLog() {
+  const el = document.getElementById('log-entries');
+  const open = el.style.display === 'block';
+  el.style.display = open ? 'none' : 'block';
+  if (!open) renderLog();
+}
+
+function renderLog() {
+  const el = document.getElementById('log-entries');
+  const logs = loadLogs();
+  if (logs.length === 0) {
+    el.innerHTML = '<p class="no-logs">No responses recorded yet.</p>';
+    return;
+  }
+  const taskLabels = { 1: 'Task 1 — Preposition', 2: 'Task 2 — Complete clue', 3: 'Task 3 — Own clue' };
+  el.innerHTML = logs.map(l => `
+    <div class="log-entry">
+      <div class="log-time">${l.time}</div>
+      <div><span class="log-task">${taskLabels[l.task] || 'Task '+l.task}</span>: ${escHtml(l.answer)}</div>
+    </div>
+  `).join('') + '<button class="clear-btn" onclick="clearLogs()">Clear all records</button>';
+}
+
+function clearLogs() {
+  if (confirm('Clear all student response records?')) {
+    localStorage.removeItem(KEY + '_logs');
+    renderLog();
+  }
+}
+
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Task 1 ─────────────────────────────────────────────────
+function pickOpt(btn, val, taskNum) {
+  const allBtns = document.querySelectorAll('#opts1 .opt-btn');
+  allBtns.forEach(b => { b.classList.remove('correct','wrong'); b.disabled = false; });
+  const fb = document.getElementById('fb1');
+  if (VALID_PREPS.includes(val)) {
+    btn.classList.add('correct');
+    allBtns.forEach(b => b.disabled = true);
+    document.getElementById('blank1').textContent = val;
+    document.getElementById('blank1').classList.add('filled');
+    fb.className = 'feedback correct';
+    fb.textContent = '✓ Good job! You know where the treasure is! 💰';
+    if (!done[0]) {
+      done[0] = true;
+      saveLog(1, '"The treasure is ' + val + ' the box."');
+      updateProgress();
+      setTimeout(() => unlockTask(2), 600);
+    }
+  } else {
+    btn.classList.add('wrong');
+    fb.className = 'feedback wrong';
+    fb.textContent = '✗ Try again! Check the prepositions carefully.';
+    setTimeout(() => btn.classList.remove('wrong'), 1000);
+  }
+}
+
+// ── Task 2 ─────────────────────────────────────────────────
+function checkTask2() {
+  const place = document.getElementById('place-in').value.trim();
+  const obj   = document.getElementById('obj-in').value.trim();
+  const fb    = document.getElementById('fb2');
+  if (place.length > 1 && obj.length > 1) {
+    document.getElementById('place-in').classList.add('correct');
+    document.getElementById('obj-in').classList.add('correct');
+    fb.className = 'feedback correct';
+    fb.textContent = '✓ Nice clue, pirate! "Go to the ' + place + ' and look under the ' + obj + '."';
+    if (!done[1]) {
+      done[1] = true;
+      saveLog(2, 'Go to the ' + place + ' and look under the ' + obj + '.');
+      updateProgress();
+      setTimeout(() => unlockTask(3), 600);
+    }
+  } else {
+    document.getElementById('place-in').classList.add('wrong');
+    document.getElementById('obj-in').classList.add('wrong');
+    fb.className = 'feedback wrong';
+    fb.textContent = '✗ Remember to use places and objects. Fill in both blanks!';
+    setTimeout(() => {
+      document.getElementById('place-in').classList.remove('wrong');
+      document.getElementById('obj-in').classList.remove('wrong');
+    }, 1200);
+  }
+}
+
+// ── Task 3 ─────────────────────────────────────────────────
+function checkTask3() {
+  const clue = document.getElementById('clue-in').value.trim();
+  const fb   = document.getElementById('fb3');
+  if (clue.toLowerCase().startsWith('go to the') && clue.length > 14) {
+    document.getElementById('clue-in').classList.add('correct');
+    fb.className = 'feedback correct';
+    fb.textContent = '✓ Great! Your treasure hunt continues! 🗺️';
+    if (!done[2]) {
+      done[2] = true;
+      saveLog(3, clue);
+      updateProgress();
+      setTimeout(showReward, 1200);
+    }
+  } else {
+    document.getElementById('clue-in').classList.add('wrong');
+    fb.className = 'feedback wrong';
+    fb.textContent = '✗ Start with "Go to the…" and add more details!';
+    setTimeout(() => document.getElementById('clue-in').classList.remove('wrong'), 1200);
+  }
+}
+
+// ── Reward screen ──────────────────────────────────────────
+function showReward() {
+  document.getElementById('tasks-container').style.display = 'none';
+  document.getElementById('reward-screen').style.display = 'block';
+  launchConfetti();
+}
+
+function launchConfetti() {
+  const colors = ['#D4A017','#F5C842','#2E8BA8','#F2E8D0','#8B1A1A'];
+  for (let i = 0; i < 60; i++) {
+    setTimeout(() => {
+      const c = document.createElement('div');
+      const size = 6 + Math.random() * 8;
+      c.style.cssText = `
+        position:fixed;
+        left:${20 + Math.random() * 60}%;
+        top:-20px;
+        width:${size}px; height:${size}px;
+        background:${colors[Math.floor(Math.random()*colors.length)]};
+        border-radius:${Math.random()>0.5?'50%':'2px'};
+        z-index:9999;
+        pointer-events:none;
+        animation: confetti-fall ${1.5+Math.random()*2}s ease-in forwards;
+        transform:rotate(${Math.random()*360}deg);
+      `;
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 3500);
+    }, i * 50);
+  }
+  const style = document.createElement('style');
+  style.textContent = `@keyframes confetti-fall {
+    0%  { transform: translateY(0) rotate(0deg) scale(1); opacity:1; }
+    100%{ transform: translateY(100vh) rotate(${Math.random()*720}deg) scale(0.3); opacity:0; }
+  }`;
+  document.head.appendChild(style);
+}
+
+// ── Init ───────────────────────────────────────────────────
+updateProgress();
+</script>
+</body>
+</html>
